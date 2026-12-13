@@ -1,0 +1,3 @@
+.hero { position: relative; min-height: 320px; }
+.hero .hero-image img { width: 100%; height: 100%; object-fit: cover; }
+.hero .hero-title { font-size: 2rem; }

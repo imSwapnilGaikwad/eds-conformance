@@ -1,0 +1,37 @@
+# Copy into your EDS repository as .github/workflows/eds-conformance.yml.
+# On every pull request that touches blocks/, it audits the block catalogue, posts the scorecard
+# as one PR comment (updated on each push) and fails the check when there are errors.
+name: eds-conformance
+
+on:
+  pull_request:
+    paths: ['blocks/**']
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Audit blocks
+        id: audit
+        run: |
+          set +e
+          npx --yes github:imSwapnilGaikwad/eds-conformance ./blocks --format markdown --out conformance.md
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - name: Post scorecard
+        if: always() && hashFiles('conformance.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment ${{ github.event.pull_request.number }} --body-file conformance.md --edit-last \
+            || gh pr comment ${{ github.event.pull_request.number }} --body-file conformance.md
+      - name: Fail on errors
+        if: steps.audit.outputs.code != '0'
+        run: exit ${{ steps.audit.outputs.code }}

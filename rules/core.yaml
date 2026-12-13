@@ -1,0 +1,37 @@
+# EDS catalogue conformance — core rule pack
+#
+# Copy to `.eds-conformance.yaml` in your project root and edit. Everything
+# here is data, not code: org-specific packs are the extension point.
+
+# Fail the build on warnings as well as errors.
+strict: false
+
+# Findings below this confidence are dropped. low | medium | high
+# Start at `low` to see everything the engine can infer, raise it once you
+# have tuned the pack to your codebase.
+minConfidence: low
+
+limits:
+  # Per-block byte budgets, uncompressed.
+  jsBytes: 10240 # 10 KB
+  cssBytes: 15360 # 15 KB
+
+# Structural similarity above which two blocks are reported as duplicates.
+# 0.75 catches genuine near-copies; raise toward 0.9 to report only twins.
+duplicateThreshold: 0.75
+
+# Distinct media-query breakpoints tolerated across the whole catalogue
+# before one-off values are reported.
+maxBreakpoints: 4
+
+# Fraction of blocks that may use zero CSS custom properties before the
+# catalogue is flagged for weak token adoption.
+tokenAdoptionThreshold: 0.4
+
+# Total block JS+CSS the catalogue may ship.
+catalogueBytes: 262144 # 256 KB
+
+# Rules to switch off entirely, by id.
+disabledRules: []
+  # - drift/no-model            # enable for document-authored-only projects
+  # - catalogue/token-adoption
