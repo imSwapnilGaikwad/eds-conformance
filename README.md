@@ -10,15 +10,20 @@ blocks blow through together.
 
 Runs in CI. Exits non-zero. Posts a scorecard on the PR.
 
+**Try it without installing anything:** paste a public GitHub repository into the
+[EDS Block Library Check](https://aemeds.in/tools/block-library-check) and get the scorecard in your browser.
+
 ---
 
 ## Quick start
 
 ```bash
-npx github:imSwapnilGaikwad/eds-conformance ./blocks           # audit a catalogue
-npx github:imSwapnilGaikwad/eds-conformance . --verbose        # project root works too
-npx github:imSwapnilGaikwad/eds-conformance ./blocks --strict  # warnings fail the build
+npx eds-conformance ./blocks            # audit a catalogue
+npx eds-conformance . --verbose         # project root works too
+npx eds-conformance ./blocks --strict   # warnings fail the build
 ```
+
+Needs Node 18 or later.
 
 ```
 EDS catalogue conformance — 7 blocks
@@ -120,12 +125,42 @@ budgets and tolerances become a versioned file rather than a fork.
 
 ## CI
 
-`.github/workflows/eds-conformance.yml` runs the audit on any PR touching
-`blocks/**`, posts the scorecard as a sticky comment, and fails the job on
-errors. Copy it into your EDS repo unchanged.
+Add it to your EDS repository as a GitHub Action. It runs on any PR touching
+`blocks/**`, posts the scorecard as one comment (updated on each push), writes it
+to the job summary, and fails the check on errors.
 
 ```yaml
-- run: npx --yes eds-conformance ./blocks --format markdown --out conformance.md
+# .github/workflows/eds-conformance.yml
+name: eds-conformance
+on:
+  pull_request:
+    paths: ['blocks/**', '.eds-conformance.y*ml']
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: imSwapnilGaikwad/eds-conformance@v1
+```
+
+| Input | Default | Use |
+| --- | --- | --- |
+| `path` | `.` | Project root, or its `blocks/` folder |
+| `strict` | `false` | Fail on warnings too |
+| `min-confidence` | from the pack | `low`, `medium` or `high` |
+| `config` | `.eds-conformance.yaml` | A rule pack to use instead |
+| `comment` | `true` | Post the scorecard on the PR |
+| `fail` | `true` | Set to `false` to report without failing |
+
+Outputs: `score`, `errors`, `warnings`.
+
+Other CI systems can run the CLI directly:
+
+```bash
+npx --yes eds-conformance ./blocks --format markdown --out conformance.md
 ```
 
 ---
@@ -158,6 +193,13 @@ agent can call it and act on the findings.
 
 ---
 
+## Used in EDS Coder
+
+[EDS Coder](https://aemeds.in) runs eds-conformance on every block its builder writes,
+and offers it to your own AI agent as the `eds_check_conformance` MCP tool.
+
+---
+
 ## License
 
-Apache-2.0
+[Apache-2.0](LICENSE)

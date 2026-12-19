@@ -1,0 +1,85 @@
+name: EDS block library conformance
+description: Check an AEM Edge Delivery Services block library for drift between each block's JS, CSS and Universal Editor model, and post the scorecard on the pull request.
+author: Swapnil Gaikwad
+branding:
+  icon: check-square
+  color: orange
+
+inputs:
+  path:
+    description: The project root, or its blocks/ folder.
+    default: .
+  strict:
+    description: Fail on warnings as well as errors.
+    default: 'false'
+  min-confidence:
+    description: Report only findings at or above this confidence (low, medium or high). Empty uses the rule pack's setting.
+    default: ''
+  config:
+    description: A rule pack to use instead of .eds-conformance.yaml or the built-in one.
+    default: ''
+  comment:
+    description: Post the scorecard as one pull request comment, updated on each push. Needs pull-requests write permission.
+    default: 'true'
+  fail:
+    description: Fail the step when the check fails. Set to false to only report.
+    default: 'true'
+
+outputs:
+  score:
+    description: The library's score out of 100.
+    value: ${{ steps.audit.outputs.score }}
+  errors:
+    description: How many errors were found.
+    value: ${{ steps.audit.outputs.errors }}
+  warnings:
+    description: How many warnings were found.
+    value: ${{ steps.audit.outputs.warnings }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install
+      shell: bash
+      run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$GITHUB_ACTION_PATH" > /dev/null
+    - name: Audit blocks
+      id: audit
+      shell: bash
+      env:
+        IN_PATH: ${{ inputs.path }}
+        IN_STRICT: ${{ inputs.strict }}
+        IN_CONFIDENCE: ${{ inputs.min-confidence }}
+        IN_CONFIG: ${{ inputs.config }}
+      run: |
+        args=("$IN_PATH")
+        [ "$IN_STRICT" = "true" ] && args+=(--strict)
+        [ -n "$IN_CONFIDENCE" ] && args+=(--min-confidence "$IN_CONFIDENCE")
+        [ -n "$IN_CONFIG" ] && args+=(--config "$IN_CONFIG")
+        cli="$GITHUB_ACTION_PATH/src/cli.mjs"
+        set +e
+        node "$cli" "${args[@]}" --format markdown --out "$RUNNER_TEMP/eds-conformance.md"
+        code=$?
+        node "$cli" "${args[@]}" --format json --out "$RUNNER_TEMP/eds-conformance.json"
+        set -e
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+        if [ -s "$RUNNER_TEMP/eds-conformance.json" ]; then
+          node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log(`score=${r.catalogueScore}\nerrors=${r.counts.error}\nwarnings=${r.counts.warn}`)' "$RUNNER_TEMP/eds-conformance.json" >> "$GITHUB_OUTPUT"
+        fi
+        [ -s "$RUNNER_TEMP/eds-conformance.md" ] && cat "$RUNNER_TEMP/eds-conformance.md" >> "$GITHUB_STEP_SUMMARY"
+        exit 0
+    - name: Post scorecard
+      if: inputs.comment == 'true' && github.event_name == 'pull_request' && hashFiles(format('{0}/eds-conformance.md', runner.temp)) != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+      run: |
+        gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/eds-conformance.md" --edit-last \
+          || gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/eds-conformance.md" \
+          || echo "::warning::Could not post the scorecard. Give the job pull-requests: write permission."
+    - name: Result
+      if: inputs.fail == 'true' && steps.audit.outputs.code != '0'
+      shell: bash
+      run: |
+        echo "::error::eds-conformance found problems in the block library. See the scorecard."
+        exit ${{ steps.audit.outputs.code }}

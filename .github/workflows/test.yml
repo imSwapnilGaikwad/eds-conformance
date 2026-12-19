@@ -1,0 +1,30 @@
+# This repository's own check: the tests, and the action run against the bundled fixtures.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm test
+      - name: The action reports drift in the fixtures without failing when told not to
+        id: own
+        uses: ./
+        with:
+          path: fixtures
+          comment: 'false'
+          fail: 'false'
+      - name: It found the planted errors
+        run: test "${{ steps.own.outputs.errors }}" -gt 0

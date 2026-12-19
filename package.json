@@ -2,6 +2,9 @@
   "name": "eds-conformance",
   "version": "0.1.0",
   "description": "Catalogue conformance gate for AEM Edge Delivery Services block libraries",
+  "homepage": "https://github.com/imSwapnilGaikwad/eds-conformance#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/imSwapnilGaikwad/eds-conformance.git" },
+  "bugs": { "url": "https://github.com/imSwapnilGaikwad/eds-conformance/issues" },
   "type": "module",
   "bin": { "eds-conformance": "src/cli.mjs" },
   "main": "src/engine.mjs",
@@ -9,7 +12,7 @@
     ".": "./src/engine.mjs",
     "./catalogue": "./src/catalogue.mjs"
   },
-  "files": ["src", "rules", "README.md"],
+  "files": ["src", "rules", "README.md", "LICENSE"],
   "engines": { "node": ">=18" },
   "dependencies": {
     "acorn": "^8.14.0",
@@ -21,6 +24,6 @@
     "demo": "node src/cli.mjs fixtures --verbose",
     "test": "node src/cli.mjs fixtures --format json > /dev/null; test $? -eq 1 && echo 'ok: gate fails on drift' && node src/cli.mjs fixtures --format json | node -e \"const b=JSON.parse(require('fs').readFileSync(0)).blocks.find(x=>x.name==='teaser');if(!b||b.findings.some(f=>f.id.startsWith('drift/')))process.exit(1);console.log('ok: collapsed and grouped fields count as one cell')\""
   },
-  "keywords": ["aem", "edge-delivery-services", "eds", "franklin", "conformance", "lint"],
+  "keywords": ["aem", "adobe-experience-manager", "edge-delivery-services", "eds", "franklin", "helix", "universal-editor", "xwalk", "conformance", "lint", "ci"],
   "license": "Apache-2.0"
 }
